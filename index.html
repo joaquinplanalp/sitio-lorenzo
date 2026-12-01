@@ -192,7 +192,21 @@
 
   .nav-cta{display:flex; align-items:center; gap:18px;}
   .nav-toggle{display:none; background:none; border:none; color:var(--navy); font-size:26px;}
-  .nav-mobile-only{display:none;}
+
+  /* ---------- Botón flotante de WhatsApp (solo mobile) ---------- */
+  .wa-float{
+    display:none;
+    position:fixed; z-index:80;
+    right:calc(16px + env(safe-area-inset-right, 0px));
+    bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+    width:56px; height:56px; border-radius:50%;
+    background:#25d366; color:#fff;
+    align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(26,26,73,0.28);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .wa-float svg{width:28px; height:28px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .wa-float.wa-hide{opacity:0; transform:scale(.8); pointer-events:none;}
 
   /* ---------- Hero ---------- */
   .hero{
@@ -450,7 +464,7 @@
     .nav-links.open{transform:translateX(0);}
     .nav-toggle{display:block;}
     .nav-cta .btn-ghost{display:none;}
-    .nav-mobile-only{display:list-item;}
+    .has-wa .wa-float{display:flex;}
     .services-grid{grid-template-columns:1fr;}
     .form-row{grid-template-columns:1fr;}
     .section{padding:76px 0;}
@@ -485,7 +499,6 @@
       <li><a href="#servicios">Servicios</a></li>
       <li><a href="#nosotros">Nosotros</a></li>
       <li><a href="#contacto">Contacto</a></li>
-      <li class="nav-mobile-only"><a href="#contacto" data-whatsapp>Contactar por WhatsApp</a></li>
     </ul>
     <div class="nav-cta">
       <a href="#contacto" class="btn btn-ghost" style="padding:9px 20px; font-size:14px;" data-whatsapp>Contactar</a>
@@ -504,7 +517,7 @@
         <h1 data-field="hero.title"><span data-part="before">Sesenta y cinco años administrando la </span><mark data-part="highlight">confianza</mark><span data-part="after"> de sus vecinos.</span></h1>
         <p data-field="hero.subtitle">Desde 1960 acompañamos a los consorcios de Mar del Plata con transparencia en cada rendición de cuentas y respuestas rápidas ante cada reclamo.</p>
         <div class="hero-actions">
-          <a href="#contacto" class="btn btn-primary" data-field="hero.cta_primary">Solicitar información</a>
+          <a href="#contacto" class="btn btn-primary" data-field="hero.cta_primary" data-whatsapp>Solicitar información</a>
           <a href="#servicios" class="btn btn-ghost" data-field="hero.cta_secondary">Ver servicios</a>
         </div>
       </div>
@@ -691,6 +704,11 @@
   </div>
 </footer>
 
+<!-- Acceso a WhatsApp en celular (se muestra solo si hay número en content.json) -->
+<a href="#contacto" class="wa-float" data-whatsapp aria-label="Contactar por WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-3.9-1z"/><path d="M9 8.5c0 3.3 3.2 6.5 6.5 6.5l1-1.5-2-1-1 .8a5 5 0 01-2.3-2.3l.8-1-1-2z"/></svg>
+</a>
+
 <script>
   // Año dinámico
   document.getElementById('year').textContent = new Date().getFullYear();
@@ -777,12 +795,14 @@
     `).join('');
   }
 
-  // Botones "Contactar" del header (escritorio y menú mobile), marcados con
-  // data-whatsapp. Si hay número en content.json abren WhatsApp en una pestaña
-  // nueva; si el número está vacío quedan bajando a #contacto como siempre.
+  // Botones de WhatsApp (header, hero y flotante en mobile), marcados con
+  // data-whatsapp. Todos leen el mismo dato de content.json. Si hay número
+  // abren WhatsApp en una pestaña nueva; si el número está vacío bajan a
+  // #contacto como siempre y el botón flotante no se muestra.
   function setupWhatsApp(wa) {
     const number = String((wa && wa.number) || '').replace(/\D/g, '');
     const message = String((wa && wa.message) || '').trim();
+    document.documentElement.classList.toggle('has-wa', !!number);
     document.querySelectorAll('[data-whatsapp]').forEach(a => {
       if (number) {
         a.href = 'https://wa.me/' + number + (message ? '?text=' + encodeURIComponent(message) : '');
@@ -912,6 +932,20 @@
     navToggle.setAttribute('aria-expanded', false);
   }));
 
+  // El botón flotante se oculta mientras el formulario o el footer están
+  // en pantalla, para no taparlos.
+  (function () {
+    const waFloat = document.querySelector('.wa-float');
+    const tapables = [document.getElementById('contactForm'), document.querySelector('footer')].filter(Boolean);
+    if (!waFloat || !tapables.length || !('IntersectionObserver' in window)) return;
+    const visibles = new Set();
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => en.isIntersecting ? visibles.add(en.target) : visibles.delete(en.target));
+      waFloat.classList.toggle('wa-hide', visibles.size > 0);
+    });
+    tapables.forEach(el => io.observe(el));
+  })();
+
   // Nota: el "aparecer al hacer scroll" se activa en initRevealObserver(),
   // llamado luego de intentar cargar content.json (ver más arriba).
 
@@ -927,6 +961,7 @@
   }
 
   function ubicacionDe(el) {
+    if (el.closest('.wa-float')) return 'flotante';
     if (el.closest('header')) return 'header';
     if (el.closest('.hero')) return 'hero';
     if (el.closest('footer')) return 'footer';
