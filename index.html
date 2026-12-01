@@ -192,6 +192,7 @@
 
   .nav-cta{display:flex; align-items:center; gap:18px;}
   .nav-toggle{display:none; background:none; border:none; color:var(--navy); font-size:26px;}
+  .nav-mobile-only{display:none;}
 
   /* ---------- Hero ---------- */
   .hero{
@@ -449,6 +450,7 @@
     .nav-links.open{transform:translateX(0);}
     .nav-toggle{display:block;}
     .nav-cta .btn-ghost{display:none;}
+    .nav-mobile-only{display:list-item;}
     .services-grid{grid-template-columns:1fr;}
     .form-row{grid-template-columns:1fr;}
     .section{padding:76px 0;}
@@ -483,9 +485,10 @@
       <li><a href="#servicios">Servicios</a></li>
       <li><a href="#nosotros">Nosotros</a></li>
       <li><a href="#contacto">Contacto</a></li>
+      <li class="nav-mobile-only"><a href="#contacto" data-whatsapp>Contactar por WhatsApp</a></li>
     </ul>
     <div class="nav-cta">
-      <a href="#contacto" class="btn btn-ghost" style="padding:9px 20px; font-size:14px;">Contactar</a>
+      <a href="#contacto" class="btn btn-ghost" style="padding:9px 20px; font-size:14px;" data-whatsapp>Contactar</a>
       <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
     </div>
   </nav>
@@ -774,7 +777,28 @@
     `).join('');
   }
 
+  // Botones "Contactar" del header (escritorio y menú mobile), marcados con
+  // data-whatsapp. Si hay número en content.json abren WhatsApp en una pestaña
+  // nueva; si el número está vacío quedan bajando a #contacto como siempre.
+  function setupWhatsApp(wa) {
+    const number = String((wa && wa.number) || '').replace(/\D/g, '');
+    const message = String((wa && wa.message) || '').trim();
+    document.querySelectorAll('[data-whatsapp]').forEach(a => {
+      if (number) {
+        a.href = 'https://wa.me/' + number + (message ? '?text=' + encodeURIComponent(message) : '');
+        a.target = '_blank';
+        a.rel = 'noopener';
+      } else {
+        a.setAttribute('href', '#contacto');
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+      }
+    });
+  }
+
   function hydrateContent(data) {
+    setupWhatsApp(data.whatsapp);
+
     // Logo (header y footer)
     if (data.logo) {
       const headerLogo = document.getElementById('headerLogo');

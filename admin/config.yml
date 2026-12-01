@@ -79,6 +79,22 @@ collections:
               - { label: "Teléfono (para el link, con +54)", name: "phone_link", widget: "string" }
               - { label: "Email", name: "email", widget: "string" }
 
+          - label: "WhatsApp"
+            name: "whatsapp"
+            widget: "object"
+            hint: "Lo usa el botón «Contactar» del encabezado. Si el número queda vacío, el botón baja a la sección Contacto."
+            fields:
+              - label: "Número de WhatsApp"
+                name: "number"
+                widget: "string"
+                required: false
+                hint: "Código de país + 9 + característica + número, sin + ni espacios. Ej: 5492236988977"
+              - label: "Mensaje predeterminado"
+                name: "message"
+                widget: "text"
+                required: false
+                hint: "Texto que aparece ya escrito al abrir el chat. Puede quedar vacío."
+
           - label: "Pie de página"
             name: "footer"
             widget: "object"
